@@ -123,31 +123,30 @@ function LinhaPessoa({ pessoa, podeEditar }: { pessoa: AniversarioComProximo; po
   const { proximo } = pessoa;
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border px-4 py-2.5 last:border-0">
-      <span className="w-12 shrink-0 font-mono text-sm tabular-nums">
+    <li className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-0 sm:gap-4 sm:px-4">
+      <span className="w-11 shrink-0 font-mono text-sm tabular-nums">
         {doisDigitos(proximo.dia)}/{doisDigitos(proximo.mes)}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          {pessoa.nome}
+        <p className="flex items-center gap-2 text-sm font-medium">
+          <span className="truncate">{pessoa.nome}</span>
           {pessoa.ativo && proximo.faltam === 0 ? (
-            <Badge className="bg-primary text-primary-foreground">Hoje</Badge>
+            <Badge className="shrink-0 bg-primary text-primary-foreground">Hoje</Badge>
           ) : pessoa.ativo && proximo.faltam === 1 ? (
-            <Badge>Amanhã</Badge>
+            <Badge className="shrink-0">Amanhã</Badge>
           ) : null}
         </p>
         <p className="text-xs text-muted-foreground">
-          {proximo.faltam === 0 ? "Faz" : "Vai fazer"} {proximo.idade} {proximo.idade === 1 ? "ano" : "anos"}
+          {proximo.idade} {proximo.idade === 1 ? "ano" : "anos"}
           {proximo.faltam > 1 ? ` · em ${proximo.faltam} dias` : ""}
         </p>
       </div>
-      <div className="flex gap-1">
-        <BotaoWhatsapp nome={pessoa.nome} whatsapp={pessoa.whatsapp} />
+      <div className="flex shrink-0 gap-1">
+        <BotaoWhatsapp nome={pessoa.nome} whatsapp={pessoa.whatsapp} soIcone />
         {podeEditar ? (
-          <Button asChild size="sm" variant="ghost">
-            <Link href={`/aniversarios/${pessoa.id}/editar`}>
+          <Button asChild size="icon" variant="ghost">
+            <Link href={`/aniversarios/${pessoa.id}/editar`} aria-label={`Editar ${pessoa.nome}`} title="Editar">
               <Pencil />
-              Editar
             </Link>
           </Button>
         ) : null}
