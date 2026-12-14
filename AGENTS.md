@@ -149,7 +149,7 @@ app/
 │   │                       relatorio (manutenções, trocas de peça, situação do parque, CSV)
 │   ├── pendencias/         lista, nova
 │   ├── agenda/             lista + minicalendário, novo, [id]
-│   ├── aniversarios/       lista própria de aniversariantes (por mês do próximo aniversário), novo, [id]/editar
+│   ├── aniversarios/       lista própria de aniversariantes (do mais próximo ao mais distante), novo, [id]/editar
 │   ├── consultas/          busca no histórico + buscas salvas + CSV
 │   ├── conhecimento/       base de conhecimento: comandos SQL com descrição (sessões Configurações e Select, busca, novo, [id]/editar)
 │   ├── casos-parecidos/    "já resolvi algo assim?" (fora do menu desde 15/10/2026; a rota continua)
@@ -212,7 +212,7 @@ exigem sessão (o `proxy.ts` redireciona com `?de=` para voltar depois).
 | **Clientes** | lista com filtro de status; ficha com abas Visão geral, Filiais, Contatos (editar, excluir, reativar, importar planilha), Sistemas | Editar → `/clientes/[id]/editar` (tem "Excluir cliente", que inativa) |
 | **Pendências** | agrupadas por status; vencidas em vermelho; iniciar, concluir (com resultado), cancelar | nascem de um atendimento ou de um cliente |
 | **Agenda** | Próximos (cedo → tarde), Este mês e Todos (recente → antigo); minicalendário filtra por `?dia=` | detalhe: realizar (pode gravar interação no atendimento), remarcar, cancelar |
-| **Aniversários** | lista própria de pessoas (nome, data de nascimento completa, WhatsApp opcional), sem ligação com cliente. Ordem pelo próximo aniversário, em blocos por mês; selos Hoje e Amanhã; idade que a pessoa completa. Botão WhatsApp abre `wa.me` com mensagem de parabéns pronta (`lib/aniversarios.ts`). Excluir desativa. Aparece também no Dashboard (hoje + 7 dias) e nos dias da Agenda, nas vistas Próximos e Este mês. "Hoje" é o dia em Brasília; quem nasceu em 29/02 comemora em 28/02 nos anos não bissextos. Papéis restritos não veem | `/aniversarios` |
+| **Aniversários** | lista própria de pessoas (nome, data de nascimento completa, WhatsApp opcional), sem ligação com cliente. Uma lista só, do próximo aniversário ao mais distante; selos Hoje e Amanhã; idade que a pessoa completa. Botão WhatsApp abre `wa.me` com mensagem de parabéns pronta (`lib/aniversarios.ts`). Excluir desativa. Aparece também no Dashboard (hoje + 7 dias) e nos dias da Agenda, nas vistas Próximos e Este mês. "Hoje" é o dia em Brasília; quem nasceu em 29/02 comemora em 28/02 nos anos não bissextos. Papéis restritos não veem | `/aniversarios` |
 | **Consultas** | full-text + filtros combinados; buscas salvas no navegador; exporta CSV | resultados abrem o atendimento |
 | **Casos parecidos** | busca nos atendimentos **resolvidos** (função `buscar_atendimentos_parecidos`) | sem resultado → "Criar novo atendimento com estes termos" (`?titulo=`) |
 | **Relatórios** | painel com filtros na URL (período, cliente, categoria, sistema, responsável, situação, canal, tipo, prioridade e a métrica atendimentos/tempo): indicadores com variação contra o período anterior, faixa de situação (barra de 100% por situação, situação dentro de cada tipo/categoria/canal e resolvidos por categoria), evolução (dia/semana/mês), barras por dimensão (clicar numa barra aplica o filtro), mapa de calor por dia e faixa do horário, lista do recorte e CSV | `/atendimentos/[id]` |

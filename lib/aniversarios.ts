@@ -79,19 +79,4 @@ export function linkParabens(nome: string, telefone: string | null | undefined):
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
 }
 
-export const MESES = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
-
 export const doisDigitos = (n: number) => String(n).padStart(2, "0");

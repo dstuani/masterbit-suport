@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { doisDigitos, hojeEmBrasilia, MESES } from "@/lib/aniversarios";
+import { doisDigitos } from "@/lib/aniversarios";
 import { podeEscreverAgora } from "@/lib/auth";
 import { supabaseConfigurado } from "@/lib/env";
 import { listarAniversarios, type AniversarioComProximo } from "@/lib/services/aniversarios";
@@ -39,7 +39,6 @@ export default async function AniversariosPage({
     podeEscreverAgora(),
   ]);
   const filtrando = Boolean(params.busca || situacao === "inativos");
-  const grupos = agruparPorMes(pessoas);
 
   return (
     <>
@@ -108,20 +107,13 @@ export default async function AniversariosPage({
           </CardContent>
         </Card>
       ) : (
-        <div className="flex flex-col gap-4">
-          {grupos.map((g) => (
-            <section key={g.chave}>
-              <h2 className="mb-2 text-sm font-medium text-muted-foreground">{g.rotulo}</h2>
-              <Card className="overflow-hidden">
-                <ul>
-                  {g.pessoas.map((p) => (
-                    <LinhaPessoa key={p.id} pessoa={p} podeEditar={podeEditar} />
-                  ))}
-                </ul>
-              </Card>
-            </section>
-          ))}
-        </div>
+        <Card className="overflow-hidden">
+          <ul>
+            {pessoas.map((p) => (
+              <LinhaPessoa key={p.id} pessoa={p} podeEditar={podeEditar} />
+            ))}
+          </ul>
+        </Card>
       )}
     </>
   );
@@ -162,23 +154,4 @@ function LinhaPessoa({ pessoa, podeEditar }: { pessoa: AniversarioComProximo; po
       </div>
     </li>
   );
-}
-
-type Grupo = { chave: string; rotulo: string; pessoas: AniversarioComProximo[] };
-
-/** Um bloco por mês do próximo aniversário, na ordem em que acontecem. */
-function agruparPorMes(pessoas: AniversarioComProximo[]): Grupo[] {
-  const anoAtual = hojeEmBrasilia().ano;
-  const grupos: Grupo[] = [];
-  for (const p of pessoas) {
-    const chave = `${p.proximo.ano}-${p.proximo.mes}`;
-    let grupo = grupos.at(-1);
-    if (!grupo || grupo.chave !== chave) {
-      const nomeMes = MESES[p.proximo.mes - 1];
-      grupo = { chave, rotulo: p.proximo.ano > anoAtual ? `${nomeMes} de ${p.proximo.ano}` : nomeMes, pessoas: [] };
-      grupos.push(grupo);
-    }
-    grupo.pessoas.push(p);
-  }
-  return grupos;
 }
