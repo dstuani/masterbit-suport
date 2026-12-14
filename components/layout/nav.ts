@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Cake,
   CalendarDays,
   ClipboardList,
   LayoutDashboard,
@@ -30,6 +31,7 @@ export const NAVEGACAO: { secao: string; itens: ItemNav[] }[] = [
       { titulo: "Atendimentos", href: "/atendimentos", icone: ClipboardList },
       { titulo: "Pendências", href: "/pendencias", icone: ListChecks },
       { titulo: "Agenda", href: "/agenda", icone: CalendarDays },
+      { titulo: "Aniversários", href: "/aniversarios", icone: Cake },
     ],
   },
   {

@@ -10,6 +10,7 @@
  */
 import { atendimentoSchema, conclusaoSchema, interacaoSchema, mudancaStatusSchema } from "../lib/schemas/atendimentos";
 import { clienteSchema, contatoSchema, filialSchema } from "../lib/schemas/cadastros";
+import { aniversarioSchema } from "../lib/schemas/aniversarios";
 import { conhecimentoSchema } from "../lib/schemas/conhecimento";
 import {
   configRustdeskSchema,
@@ -266,6 +267,18 @@ recusa("senha do RustDesk com $", senhaRustdeskSchema, { cliente_id: UUID, senha
 const config = configRustdeskSchema.safeParse({ rustdesk_config: "=0nI3ZWZpRmIlNnI6\nISeltmIsIiI6ISawFmIsIi " });
 verificar("config do RustDesk colada com quebra de linha é limpa", config.success && !/\s/.test(config.data.rustdesk_config));
 recusa("config do RustDesk com texto qualquer", configRustdeskSchema, { rustdesk_config: "servidor: meu.host" });
+
+// Aniversários: WhatsApp é opcional; data completa e no passado.
+aceita("aniversário com WhatsApp", aniversarioSchema, {
+  nome: "Maria Souza",
+  data_nascimento: "1980-12-14",
+  whatsapp: "(11) 98765-4321",
+});
+aceita("aniversário sem WhatsApp", aniversarioSchema, { nome: "Maria Souza", data_nascimento: "1980-12-14" });
+recusa("aniversário sem data", aniversarioSchema, { nome: "Maria Souza", data_nascimento: "" });
+recusa("data que não existe", aniversarioSchema, { nome: "Maria Souza", data_nascimento: "1980-02-30" });
+recusa("data no futuro", aniversarioSchema, { nome: "Maria Souza", data_nascimento: "2999-01-01" });
+recusa("WhatsApp sem DDD", aniversarioSchema, { nome: "Maria Souza", data_nascimento: "1980-12-14", whatsapp: "98765-4321" });
 
 console.log(`\n${passou} verificações passaram, ${falhas.length} falharam`);
 if (falhas.length > 0) process.exit(1);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Cake, Plus } from "lucide-react";
 import { startOfDay, endOfDay, addDays, startOfMonth, endOfMonth, format, isSameDay, parseISO, isToday, isTomorrow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -11,8 +11,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import { TIPOS_EVENTO } from "@/lib/constants";
 import { podeEscreverNaAgendaAgora } from "@/lib/auth";
 import { supabaseConfigurado } from "@/lib/env";
+import { hojeEmBrasilia, type Dia } from "@/lib/aniversarios";
 import { listarEventos, type EventoComContexto } from "@/lib/services/agenda";
+import { aniversariosNaAgenda, type AniversarioNoDia } from "@/lib/services/aniversarios";
 import { formatarDataHora, cn } from "@/lib/utils";
+import { BotaoWhatsapp } from "../aniversarios/botao-whatsapp";
 import { MiniCalendario } from "./mini-calendario";
 
 export const dynamic = "force-dynamic";
@@ -57,12 +60,16 @@ export default async function AgendaPage({
   }
   // "todos" não filtra por data
 
-  const [eventos, podeEditar] = await Promise.all([
+  // Aniversários entram nas vistas com período; "Todos" é o histórico de eventos.
+  const periodoAniversarios = periodoDaVista(vista);
+
+  const [eventos, aniversarios, podeEditar] = await Promise.all([
     listarEventos({
       de: filtrosDe,
       ate: filtrosAte,
       status: vista === "proximos" ? "pendentes" : undefined,
     }),
+    periodoAniversarios ? aniversariosNaAgenda(periodoAniversarios.de, periodoAniversarios.ate) : [],
     podeEscreverNaAgendaAgora(),
   ]);
 
@@ -70,6 +77,7 @@ export default async function AgendaPage({
   // histórico, e o que interessa é o mais recente no topo.
   const diasComEventos = agruparPorDia(
     eventos,
+    aniversarios,
     diaParam ? parseISO(diaParam) : undefined,
     vista !== "proximos",
   );
@@ -119,17 +127,20 @@ export default async function AgendaPage({
             <Card>
               <CardContent className="p-8 text-center text-sm text-muted-foreground">
                 {vista === "proximos"
-                  ? "Nenhum evento nos próximos 30 dias."
+                  ? "Nenhum evento nem aniversário nos próximos 30 dias."
                   : "Nenhum evento encontrado."}
               </CardContent>
             </Card>
           ) : (
-            diasComEventos.map(({ dia, eventos: evs }) => (
+            diasComEventos.map(({ dia, eventos: evs, aniversarios: anivs }) => (
               <section key={dia.toISOString()}>
                 <h2 className="mb-2 text-sm font-medium text-muted-foreground">
                   {rotuloDoDia(dia)}
                 </h2>
                 <div className="flex flex-col gap-2">
+                  {anivs.map((a) => (
+                    <CartaoAniversario key={a.id} aniversario={a} />
+                  ))}
                   {evs.map((evento) => (
                     <CartaoEvento key={evento.id} evento={evento} />
                   ))}
@@ -211,21 +222,62 @@ function CartaoEvento({ evento }: { evento: EventoComContexto }) {
   );
 }
 
+function CartaoAniversario({ aniversario }: { aniversario: AniversarioNoDia }) {
+  return (
+    <Card className="border-primary/40">
+      <CardContent className="flex flex-wrap items-center gap-3 p-4">
+        <Cake className="size-4 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1">
+          <p className="font-medium truncate">Aniversário de {aniversario.nome}</p>
+          <p className="text-sm text-muted-foreground">{aniversario.idade} anos</p>
+        </div>
+        <BotaoWhatsapp nome={aniversario.nome} whatsapp={aniversario.whatsapp} />
+      </CardContent>
+    </Card>
+  );
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+type GrupoDoDia = { dia: Date; eventos: EventoComContexto[]; aniversarios: AniversarioNoDia[] };
+
+/** Período da vista em dias do calendário de Brasília, para os aniversários. */
+function periodoDaVista(vista: Vista): { de: Dia; ate: Dia } | null {
+  const hoje = hojeEmBrasilia();
+  if (vista === "proximos") {
+    const fim = new Date(Date.UTC(hoje.ano, hoje.mes - 1, hoje.dia + 30));
+    return { de: hoje, ate: { ano: fim.getUTCFullYear(), mes: fim.getUTCMonth() + 1, dia: fim.getUTCDate() } };
+  }
+  if (vista === "mes") {
+    const ultimo = new Date(Date.UTC(hoje.ano, hoje.mes, 0)).getUTCDate();
+    return { de: { ...hoje, dia: 1 }, ate: { ...hoje, dia: ultimo } };
+  }
+  return null;
+}
 
 function agruparPorDia(
   eventos: EventoComContexto[],
+  aniversarios: AniversarioNoDia[],
   diaFiltro?: Date,
   maisRecentePrimeiro = false,
-): { dia: Date; eventos: EventoComContexto[] }[] {
-  const mapa = new Map<string, { dia: Date; eventos: EventoComContexto[] }>();
+): GrupoDoDia[] {
+  const mapa = new Map<string, GrupoDoDia>();
+  const grupoDe = (dia: Date) => {
+    const chave = dia.toISOString();
+    if (!mapa.has(chave)) mapa.set(chave, { dia, eventos: [], aniversarios: [] });
+    return mapa.get(chave)!;
+  };
 
   for (const evento of eventos) {
     const dia = startOfDay(parseISO(evento.inicio));
     if (diaFiltro && !isSameDay(dia, diaFiltro)) continue;
-    const chave = dia.toISOString();
-    if (!mapa.has(chave)) mapa.set(chave, { dia, eventos: [] });
-    mapa.get(chave)!.eventos.push(evento);
+    grupoDe(dia).eventos.push(evento);
+  }
+
+  for (const a of aniversarios) {
+    const dia = startOfDay(new Date(a.dia.ano, a.dia.mes - 1, a.dia.dia));
+    if (diaFiltro && !isSameDay(dia, diaFiltro)) continue;
+    grupoDe(dia).aniversarios.push(a);
   }
 
   const sentido = maisRecentePrimeiro ? -1 : 1;

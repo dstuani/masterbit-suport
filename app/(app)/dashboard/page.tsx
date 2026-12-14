@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  Cake,
   CalendarDays,
   CheckCircle2,
   ClipboardList,
@@ -18,14 +19,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { STATUS_ATENDIMENTO, TIPOS_EVENTO } from "@/lib/constants";
 import { podeEscreverAgora } from "@/lib/auth";
 import { supabaseConfigurado } from "@/lib/env";
+import { doisDigitos } from "@/lib/aniversarios";
 import { listarEventos, type EventoComContexto } from "@/lib/services/agenda";
+import { proximosAniversarios, type AniversarioComProximo } from "@/lib/services/aniversarios";
 import { obterResumo, type ResumoDashboard } from "@/lib/services/dashboard";
 import { listarPendencias, type PendenciaComContexto } from "@/lib/services/pendencias";
 import { formatarData, formatarDuracao, formatarRelativo } from "@/lib/utils";
+import { BotaoWhatsapp } from "../aniversarios/botao-whatsapp";
 
 const LIMITE_DE_PENDENCIAS_NO_DASHBOARD = 6;
 const LIMITE_DE_EVENTOS_NO_DASHBOARD = 6;
 const DIAS_DA_AGENDA_NO_DASHBOARD = 30;
+const DIAS_DE_ANIVERSARIOS_NO_DASHBOARD = 7;
 
 export const metadata = { title: "Dashboard" };
 
@@ -52,7 +57,7 @@ export default async function DashboardPage() {
   const fimDaJanela = new Date(inicioDeHoje);
   fimDaJanela.setDate(fimDaJanela.getDate() + DIAS_DA_AGENDA_NO_DASHBOARD);
 
-  const [resumo, pendencias, eventos, podeEditar] = await Promise.all([
+  const [resumo, pendencias, eventos, aniversarios, podeEditar] = await Promise.all([
     obterResumo(),
     listarPendencias({ status: "abertas", limite: LIMITE_DE_PENDENCIAS_NO_DASHBOARD }),
     listarEventos({
@@ -60,6 +65,7 @@ export default async function DashboardPage() {
       de: inicioDeHoje.toISOString(),
       ate: fimDaJanela.toISOString(),
     }),
+    proximosAniversarios(DIAS_DE_ANIVERSARIOS_NO_DASHBOARD),
     podeEscreverAgora(),
   ]);
 
@@ -123,7 +129,7 @@ export default async function DashboardPage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <BlocoDePendencias itens={pendencias} />
 
             <BlocoDeAgenda eventos={eventos.slice(0, LIMITE_DE_EVENTOS_NO_DASHBOARD)} total={eventos.length} />
@@ -135,6 +141,8 @@ export default async function DashboardPage() {
               itens={resumo.aguardandoRetorno}
               vazio="Nada aguardando resposta de terceiros."
             />
+
+            <BlocoDeAniversarios pessoas={aniversarios} />
           </div>
 
           <BlocoDeAtendimentos
@@ -306,6 +314,54 @@ function BlocoDeAgenda({ eventos, total }: { eventos: EventoComContexto[]; total
         )}
         <Link href="/agenda" className="mt-3 inline-block text-xs text-primary hover:underline">
           Ver a agenda completa →
+        </Link>
+      </CardContent>
+    </Card>
+  );
+}
+
+function BlocoDeAniversarios({ pessoas }: { pessoas: AniversarioComProximo[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Cake className="size-4 text-muted-foreground" />
+          Aniversários
+          {pessoas.length > 0 ? (
+            <span className="text-xs font-normal text-muted-foreground">({pessoas.length})</span>
+          ) : null}
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">Hoje e os próximos {DIAS_DE_ANIVERSARIOS_NO_DASHBOARD} dias.</p>
+      </CardHeader>
+      <CardContent>
+        {pessoas.length === 0 ? (
+          <p className="py-2 text-sm text-muted-foreground">Nenhum aniversário nesta semana.</p>
+        ) : (
+          <ul className="flex flex-col">
+            {pessoas.map((p) => (
+              <li
+                key={p.id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2.5 last:border-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="text-sm font-medium">{p.nome}</span>
+                    {p.proximo.faltam === 0 ? (
+                      <Badge className="shrink-0 bg-primary text-primary-foreground">Hoje</Badge>
+                    ) : null}
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {p.proximo.faltam === 1 ? "Amanhã" : `${doisDigitos(p.proximo.dia)}/${doisDigitos(p.proximo.mes)}`}
+                    {` · ${p.proximo.idade} anos`}
+                  </p>
+                </div>
+                <BotaoWhatsapp nome={p.nome} whatsapp={p.whatsapp} />
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link href="/aniversarios" className="mt-3 inline-block text-xs text-primary hover:underline">
+          Ver todos os aniversários →
         </Link>
       </CardContent>
     </Card>

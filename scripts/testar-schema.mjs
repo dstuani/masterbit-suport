@@ -770,6 +770,39 @@ async function main() {
   verificar("o solicitante não enxerga anotação excluída", soVeAtivas.length === 0);
 
   await db.exec(`update auth.sessao_teste set usuario = '${userId}'`);
+  // ── Aniversários ──
+  await comoUsuario(
+    userId,
+    `insert into aniversarios (org_id, nome, data_nascimento, whatsapp) values ($1, 'Maria Souza', '1980-12-14', '11987654321')`,
+    [orgId],
+  );
+  const { rows: anivTec } = await comoUsuario(userId, `select id from aniversarios where ativo`);
+  verificar("técnico cadastra e lê aniversário", anivTec.length === 1);
+  const { rows: anivSol } = await comoUsuario(solId, `select id from aniversarios`);
+  const { rows: anivAg } = await comoUsuario(agId, `select id from aniversarios`);
+  verificar("solicitante e agenda não enxergam os aniversários", anivSol.length === 0 && anivAg.length === 0);
+  await rejeitaComo(
+    agId,
+    "papel agenda não cadastra aniversário",
+    `insert into aniversarios (org_id, nome, data_nascimento) values ('${orgId}', 'X', '1990-01-01')`,
+    "row-level security",
+  );
+  await deveRejeitar(
+    db,
+    "aniversário sem nome é recusado",
+    `insert into aniversarios (org_id, nome, data_nascimento) values ('${orgId}', '  ', '1990-01-01')`,
+    "aniversarios_nome_valido",
+  );
+  await deveRejeitar(
+    db,
+    "nascimento antes de 1900 é recusado",
+    `insert into aniversarios (org_id, nome, data_nascimento) values ('${orgId}', 'Velho', '1899-12-31')`,
+    "aniversarios_data_valida",
+  );
+  await comoUsuario(userId, `update aniversarios set ativo = false`);
+  const { rows: anivAtivos } = await db.query(`select count(*)::int as n from aniversarios where ativo`);
+  verificar("desativar tira o aniversário da lista", anivAtivos[0].n === 0);
+
   // ── Base de conhecimento ──
   await comoUsuario(
     userId,

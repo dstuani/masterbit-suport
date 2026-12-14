@@ -154,6 +154,57 @@ export type Database = {
           },
         ];
       };
+      aniversarios: {
+        Row: {
+          id: string;
+          org_id: string;
+          nome: string;
+          data_nascimento: string;
+          whatsapp: string | null;
+          ativo: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          nome: string;
+          data_nascimento: string;
+          whatsapp?: string | null;
+          ativo?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          org_id?: string;
+          nome?: string;
+          data_nascimento?: string;
+          whatsapp?: string | null;
+          ativo?: boolean;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "aniversarios_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "aniversarios_org_id_fkey";
+            columns: ["org_id"];
+            isOneToOne: false;
+            referencedRelation: "organizacoes";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       atendimento_anexos: {
         Row: {
           id: string;
